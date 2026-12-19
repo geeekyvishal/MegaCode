@@ -8,14 +8,18 @@ Encode files into dense **4-color CMYK / 8-color RGB barcodes** (up to **6.7× Q
 
 <br />
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Rust](https://img.shields.io/badge/Rust-Core-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![WebAssembly](https://img.shields.io/badge/WebAssembly-Scanner-654FF0?style=for-the-badge&logo=webassembly&logoColor=white)](https://webassembly.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
+[![Live Generator](https://img.shields.io/badge/Live_Demo-Generator-2563EB?style=for-the-badge&logo=render&logoColor=white)](https://megacode-290h.onrender.com/player.html)
+[![Live Scanner](https://img.shields.io/badge/Live_Demo-Phone_Scanner-10B981?style=for-the-badge&logo=googlechrome&logoColor=white)](https://megacode-290h.onrender.com/scanner.html)
+<br />
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Rust](https://img.shields.io/badge/Rust-Core-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![WebAssembly](https://img.shields.io/badge/WebAssembly-Scanner-654FF0?style=flat-square&logo=webassembly&logoColor=white)](https://webassembly.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
 
 <br />
 
-[Demo](#showcase) · [Why MegaCode](#why-megacode) · [Capacities](#capacity-comparison) · [Quick Start](#quick-start) · [Architecture](#architecture) · [CLI](#cli-reference)
+[Live Demo](https://megacode-290h.onrender.com/player.html) · [Showcase](#showcase) · [Why MegaCode](#why-megacode) · [Capacities](#capacity-comparison) · [Quick Start](#quick-start) · [CLI](#cli-reference)
 
 </div>
 
@@ -90,6 +94,13 @@ Encode files into dense **4-color CMYK / 8-color RGB barcodes** (up to **6.7× Q
 
 ## Quick Start
 
+### Try It Live (Zero Setup)
+
+* **Generator (`player.html`):** [megacode-290h.onrender.com/player.html](https://megacode-290h.onrender.com/player.html)
+* **Phone Scanner (`scanner.html`):** [megacode-290h.onrender.com/scanner.html](https://megacode-290h.onrender.com/scanner.html)
+
+> **Tip:** Open the generator on your laptop, pick a preset + **ECC Rate** (`Balanced` or `Rugged` recommended), and scan straight from your phone camera.
+
 ### 1. Clone & Install
 
 ```bash
@@ -113,7 +124,7 @@ python -m megacode.web_server --https
 
 > **Tip:** Match the **Grid Preset** and **ECC Rate** in `scanner.html` to `player.html`. Start with **`Balanced`** or **`Rugged`** for handheld phone scans.
 
-### 3. One-Click Cloud Deploy
+### 3. Deploy Your Own Instance
 
 This repository includes a [`Dockerfile`](Dockerfile) and [`render.yaml`](render.yaml) ready for **Render**, **Railway**, or **Fly.io** (with automatic HTTPS):
 
