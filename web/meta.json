@@ -1,0 +1,34 @@
+{
+  "filename": "A_Auction.cpp",
+  "config": {
+    "block_size": 256,
+    "cp_len": 8,
+    "rho_min": 0.06,
+    "rho_max": 0.72,
+    "pilot_step": 4,
+    "qam_order": 4,
+    "dco_k_clip": 3.1,
+    "cell_px": 3,
+    "anchor_px": 48,
+    "anchor_gap_px": 8,
+    "border_px": 12,
+    "margin_px": 16,
+    "use_chroma": false,
+    "chroma_rho_max": 0.38,
+    "chroma_qam_order": 4,
+    "adaptive_bit_loading": false,
+    "rho_64qam": 0.38,
+    "rho_16qam": 0.65,
+    "rho_4qam": 0.82
+  },
+  "header": {
+    "transfer_length": 1393,
+    "mtu": 616,
+    "compressed": true,
+    "raw_sha256": "d85d801e3d8bbe65dd749c60da3a29078bf48c4f8b2c21cf22033b0fabc4a8cc",
+    "num_frames": 1,
+    "num_packets": 3,
+    "packets_per_frame": 4
+  },
+  "fps": 10
+}

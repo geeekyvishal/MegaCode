@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>MegaCode Static Scanner</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0b0f17; color: #e5e7eb; }
+  header { padding: 12px 16px; background: #111827; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  main { max-width: 820px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+  .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, select, a.btn { padding: 9px 14px; border-radius: 8px; border: 0; font-size: 14px; font-weight: 500; cursor: pointer; background: #2563eb; color: #fff; text-decoration: none; }
+  select { background: #1f2937; border: 1px solid #374151; }
+  button.secondary { background: #374151; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .stage { position: relative; width: 100%; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
+  video { width: 100%; height: 100%; object-fit: cover; }
+  .reticle { position: absolute; width: 76%; aspect-ratio: 1; border: 2px dashed rgba(59, 130, 246, 0.8); border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.35); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; font-size: 13px; }
+  .stat { background: #030712; padding: 8px 10px; border-radius: 6px; border: 1px solid #1f2937; }
+  .stat b { display: block; font-size: 15px; color: #60a5fa; }
+  #resultBox { display: none; border-color: #10b981; }
+  .ok { color: #34d399; font-weight: 600; }
+  .err { color: #f87171; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MegaCode Static Scanner</h1>
+  <span id="wasmStatus">Loading Wasm…</span>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row">
+      <select id="gridSelect" title="Grid Size">
+        <option value="128,4,4,0" selected>128×128 4-Color CMYK</option>
+        <option value="160,4,4,0">160×160 4-Color CMYK</option>
+        <option value="192,4,4,0">192×192 4-Color CMYK</option>
+        <option value="256,3,4,64">256×256 4-Color CMYK (Aligned)</option>
+        <option value="128,4,8,0">128×128 8-Color RGB</option>
+        <option value="160,4,8,0">160×160 8-Color RGB</option>
+      </select>
+      <select id="eccSelect" title="LDPC Error Correction">
+        <option value="high" selected>ECC: High (0.81)</option>
+        <option value="balanced">ECC: Balanced (0.66)</option>
+        <option value="rugged">ECC: Rugged (0.50)</option>
+      </select>
+      <button id="startBtn" disabled>Start Camera</button>
+      <button id="stopBtn" class="secondary" disabled>Stop</button>
+      <button id="debugBtn" class="secondary" disabled>Send Debug Frame</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="reticle"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">Frames Scanned<b id="statFrames">0</b></div>
+    <div class="stat">Localized<b id="statLoc">0</b></div>
+    <div class="stat">CRC Fails<b id="statFail">0</b></div>
+    <div class="stat">Decode Latency<b id="statMs">0.0 ms</b></div>
+    <div class="stat">Camera FPS<b id="statFps">0</b></div>
+    <div class="stat">Status<b id="statState">Idle</b></div>
+  </div>
+
+  <div id="resultBox" class="card">
+    <div class="row" style="justify-content: space-between;">
+      <div>
+        <div class="ok" id="resultTitle">Decoded!</div>
+        <div id="resultMeta" style="font-size: 12px; color: #9ca3af; margin-top: 4px;"></div>
+      </div>
+      <a id="downloadLink" class="btn" download="recovered.bin">Download</a>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import init, { StaticWasmDecoder } from "./pkg/megacode_wasm.js";
+
+const wasmStatus = document.getElementById("wasmStatus");
+const gridSelect = document.getElementById("gridSelect");
+const eccSelect = document.getElementById("eccSelect");
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const debugBtn = document.getElementById("debugBtn");
+const video = document.getElementById("video");
+const statFrames = document.getElementById("statFrames");
+const statLoc = document.getElementById("statLoc");
+const statFail = document.getElementById("statFail");
+const statMs = document.getElementById("statMs");
+const statFps = document.getElementById("statFps");
+const statState = document.getElementById("statState");
+const resultBox = document.getElementById("resultBox");
+const resultTitle = document.getElementById("resultTitle");
+const resultMeta = document.getElementById("resultMeta");
+const downloadLink = document.getElementById("downloadLink");
+
+let wasmReady = false;
+let stream = null;
+let decoder = null;
+let running = false;
+let frameCount = 0;
+let fpsCounter = 0;
+let fpsLast = performance.now();
+let scanStartTime = 0;
+let firstLockTime = 0;
+const canvas = document.createElement("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+try {
+  await init();
+  wasmReady = true;
+  wasmStatus.textContent = "Wasm Ready";
+  wasmStatus.className = "ok";
+  startBtn.disabled = false;
+} catch (err) {
+  wasmStatus.textContent = "Wasm Load Failed";
+  wasmStatus.className = "err";
+  console.error(err);
+}
+
+function stopCamera() {
+  running = false;
+  if (stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+  }
+  startBtn.disabled = !wasmReady;
+  stopBtn.disabled = true;
+  debugBtn.disabled = true;
+}
+
+stopBtn.onclick = stopCamera;
+
+debugBtn.onclick = () => {
+  if (!canvas.width) return;
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    await fetch("/api/debug_frame", { method: "POST", body: blob });
+    statState.textContent = "Debug Frame Sent!";
+  }, "image/png");
+};
+
+startBtn.onclick = async () => {
+  const [gridSize, cellPx, numColors, alignStep] = gridSelect.value.split(",").map(Number);
+  const eccRate = eccSelect.value;
+  decoder?.free();
+  decoder = new StaticWasmDecoder(gridSize, cellPx, numColors, alignStep, eccRate);
+
+  resultBox.style.display = "none";
+  frameCount = 0;
+  fpsCounter = 0;
+  fpsLast = performance.now();
+  statFrames.textContent = "0";
+  statLoc.textContent = "0";
+  statFail.textContent = "0";
+  statState.textContent = "Scanning…";
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        frameRate: { ideal: 30, min: 15 },
+      },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+    running = true;
+    scanStartTime = performance.now();
+    firstLockTime = 0;
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    debugBtn.disabled = false;
+    scheduleNextFrame();
+  } catch (err) {
+    statState.textContent = "Camera Error";
+    alert(`Camera error: ${err.message}`);
+  }
+};
+
+function scheduleNextFrame() {
+  if (!running) return;
+  if ("requestVideoFrameCallback" in video) {
+    video.requestVideoFrameCallback(processFrame);
+  } else {
+    requestAnimationFrame(processFrame);
+  }
+}
+
+async function processFrame() {
+  if (!running || !decoder) return;
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (vw > 0 && vh > 0) {
+    const cropSize = Math.floor(Math.min(vw, vh) * 0.96);
+    const sx = Math.floor((vw - cropSize) / 2);
+    const sy = Math.floor((vh - cropSize) / 2);
+    const targetSize = Math.min(Math.max(768, decoder.frame_size()), cropSize);
+    if (canvas.width !== targetSize || canvas.height !== targetSize) {
+      canvas.width = targetSize;
+      canvas.height = targetSize;
+    }
+    ctx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, targetSize, targetSize);
+    const imgData = ctx.getImageData(0, 0, targetSize, targetSize);
+
+    const t0 = performance.now();
+    const out = decoder.push_rgba(imgData.data, targetSize, targetSize);
+    const dt = performance.now() - t0;
+
+    frameCount += 1;
+    fpsCounter += 1;
+    statFrames.textContent = String(frameCount);
+    statMs.textContent = `${dt.toFixed(1)} ms`;
+    const st = JSON.parse(decoder.stats_json());
+    if (firstLockTime === 0 && (st.frames_localized ?? 0) > 0) {
+      firstLockTime = performance.now();
+    }
+    statLoc.textContent = String(st.frames_localized ?? 0);
+    statFail.textContent = String(st.crc_failures ?? 0);
+
+    const now = performance.now();
+    if (now - fpsLast >= 1000) {
+      statFps.textContent = String(fpsCounter);
+      fpsCounter = 0;
+      fpsLast = now;
+    }
+
+    if (out) {
+      const finishTime = performance.now();
+      stopCamera();
+      const totalSec = (finishTime - scanStartTime) / 1000;
+      const activeSec = firstLockTime > 0 ? (finishTime - firstLockTime) / 1000 : totalSec;
+      const fname = decoder.filename() || "recovered.bin";
+      statState.textContent = `Done (${totalSec.toFixed(2)}s)`;
+      resultTitle.textContent = `Decoded ${fname} (${out.length.toLocaleString()} B) in ${totalSec.toFixed(2)}s`;
+      resultMeta.textContent = `Active decode: ${(activeSec * 1000).toFixed(0)} ms (1-shot CMYK)`;
+      const blob = new Blob([out], { type: "application/octet-stream" });
+      downloadLink.href = URL.createObjectURL(blob);
+      downloadLink.download = fname;
+      downloadLink.textContent = `Download ${fname}`;
+      resultBox.style.display = "block";
+      return;
+    }
+  }
+  scheduleNextFrame();
+}
+</script>
+</body>
+</html>

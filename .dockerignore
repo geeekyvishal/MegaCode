@@ -1,0 +1,13 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+.DS_Store
+rust/target
+tests
+benchmarks
+research
+demo_gif
+sample
+web/*.mp4

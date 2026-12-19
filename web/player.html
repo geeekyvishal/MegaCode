@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MegaCode Static Generator</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font-family: system-ui, sans-serif;
+         display: flex; flex-direction: column; align-items: center; justify-content: center;
+         min-height: 100vh; }
+  #bar { margin: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  button, label.btn, select, a.btn { padding: 8px 14px; font-size: 14px; border-radius: 6px; border: 0;
+           background: #2563eb; color: #fff; cursor: pointer; text-decoration: none; }
+  label.btn { background: #059669; }
+  select { background: #1f2937; border: 1px solid #374151; }
+  img { max-width: 90vw; max-height: 78vh; image-rendering: pixelated; background: #fff; border-radius: 4px; display: none; }
+  #status { font-size: 14px; color: #93c5fd; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <label class="btn">
+      Upload Any File
+      <input id="fileInput" type="file" hidden />
+    </label>
+    <select id="presetSelect" title="Static Grid Size">
+      <option value="128,4,4,0" selected>128×128 4-Color CMYK (3.3 KB bin / ~15 KB text, Most Reliable)</option>
+      <option value="160,4,4,0">160×160 4-Color CMYK (5.0 KB bin / ~25 KB text)</option>
+      <option value="192,4,4,0">192×192 4-Color CMYK (7.1 KB bin / ~35 KB text)</option>
+      <option value="256,3,4,64">256×256 4-Color CMYK Aligned (12.8 KB bin / ~60 KB text, 4.4x QR)</option>
+      <option value="128,4,8,0">128×128 8-Color RGB (4.9 KB bin / ~22 KB text)</option>
+      <option value="160,4,8,0">160×160 8-Color RGB (7.5 KB bin / ~35 KB text)</option>
+    </select>
+    <select id="eccSelect" title="LDPC Error Correction">
+      <option value="high" selected>ECC: High (rate 0.81, max bytes)</option>
+      <option value="balanced">ECC: Balanced (rate 0.66)</option>
+      <option value="rugged">ECC: Rugged (rate 0.50, print/camera)</option>
+    </select>
+    <a id="savePng" class="btn" download="megacode.png" style="display:none;background:#4b5563;">Save PNG</a>
+    <span id="status">Upload any file to generate a Static MegaCode</span>
+  </div>
+  <img id="stage" alt="Static MegaCode" />
+<script>
+const stage = document.getElementById("stage");
+const statusEl = document.getElementById("status");
+const fileInput = document.getElementById("fileInput");
+const presetSelect = document.getElementById("presetSelect");
+const eccSelect = document.getElementById("eccSelect");
+const savePng = document.getElementById("savePng");
+let lastFile = null;
+
+async function encodeFile(file) {
+  lastFile = file;
+  const [gridSize, cellPx, numColors, alignStep] = presetSelect.value.split(",");
+  const eccRate = eccSelect.value;
+  statusEl.textContent = `Encoding ${file.name} (${file.size.toLocaleString()} B)...`;
+  const res = await fetch(
+    `/api/encode_static?grid_size=${gridSize}&cell_px=${cellPx}&num_colors=${numColors}&alignment_step=${alignStep}&ecc_rate=${eccRate}&filename=${encodeURIComponent(file.name)}`,
+    { method: "POST", body: await file.arrayBuffer() }
+  );
+  if (!res.ok) {
+    const msg = await res.text();
+    statusEl.textContent = `Too large for ${gridSize}×${gridSize}: ${msg}`;
+    stage.style.display = "none";
+    savePng.style.display = "none";
+    return;
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  stage.src = url;
+  stage.style.display = "block";
+  savePng.href = url;
+  savePng.download = `${file.name}.megacode.png`;
+  savePng.style.display = "inline-block";
+  statusEl.textContent = `Static ${gridSize}×${gridSize} (${numColors}-Color, ECC=${eccRate}) MegaCode ready for ${file.name} — scan with scanner.html`;
+}
+
+fileInput.onchange = (e) => {
+  const f = e.target.files?.[0];
+  if (f) encodeFile(f);
+};
+presetSelect.onchange = () => {
+  if (lastFile) encodeFile(lastFile);
+};
+eccSelect.onchange = () => {
+  if (lastFile) encodeFile(lastFile);
+};
+</script>
+</body>
+</html>

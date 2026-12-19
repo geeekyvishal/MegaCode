@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Rust build artifacts
+rust/target/
+
+# Large generated media
+web/*.mp4
+
+# macOS
+.DS_Store

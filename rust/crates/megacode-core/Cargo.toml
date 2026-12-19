@@ -1,0 +1,12 @@
+[package]
+name = "megacode-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+crc32fast = "1.4"
+num-complex = "0.4"
+raptorq = "2.0"
+rustfft = "6.2"
+ruzstd = "0.7"
+serde = { version = "1.0", features = ["derive"] }
