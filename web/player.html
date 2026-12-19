@@ -2,88 +2,636 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>MegaCode Static Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MegaCode — Generator</title>
 <style>
-  body { margin: 0; background: #111; color: #eee; font-family: system-ui, sans-serif;
-         display: flex; flex-direction: column; align-items: center; justify-content: center;
-         min-height: 100vh; }
-  #bar { margin: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  button, label.btn, select, a.btn { padding: 8px 14px; font-size: 14px; border-radius: 6px; border: 0;
-           background: #2563eb; color: #fff; cursor: pointer; text-decoration: none; }
-  label.btn { background: #059669; }
-  select { background: #1f2937; border: 1px solid #374151; }
-  img { max-width: 90vw; max-height: 78vh; image-rendering: pixelated; background: #fff; border-radius: 4px; display: none; }
-  #status { font-size: 14px; color: #93c5fd; }
+  :root {
+    color-scheme: dark;
+    --bg: #070b14;
+    --surface: rgba(15, 23, 42, 0.78);
+    --surface-solid: #0f172a;
+    --surface-2: #111c33;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #38bdf8;
+    --accent-2: #6366f1;
+    --success: #10b981;
+    --danger: #f43f5e;
+    --radius: 14px;
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+      radial-gradient(700px 450px at 90% 10%, rgba(99, 102, 241, 0.13), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Navigation */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(7, 11, 20, 0.72);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+  .brand-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    letter-spacing: 0.02em;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+  }
+  .nav-tab {
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.18));
+    color: #fff;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+  }
+
+  /* Main Layout */
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 20px 44px;
+  }
+  .hero {
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 680px;
+    line-height: 1.5;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.7);
+  }
+  .card-title {
+    margin: 0 0 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+  }
+
+  /* Dropzone */
+  .dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding: 24px 16px;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 12px;
+    background: rgba(7, 11, 20, 0.55);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+    margin-bottom: 18px;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.07);
+  }
+  .dropzone svg { color: var(--accent); }
+  .dropzone strong { font-size: 14px; color: var(--text); }
+  .dropzone span { font-size: 12px; color: var(--muted); }
+  .file-chip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 6px 10px;
+    width: 100%;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #6ee7b7;
+    overflow: hidden;
+  }
+  .file-chip.visible { display: flex; }
+  .file-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Form Controls */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: #0b1222;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13.5px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  select:hover { border-color: rgba(148, 163, 184, 0.45); }
+  select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  }
+
+  /* Spec Chips */
+  .specs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 16px 0 18px;
+  }
+  .spec {
+    background: rgba(7, 11, 20, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .spec span {
+    display: block;
+    font-size: 11px;
+    color: var(--dim);
+    margin-bottom: 2px;
+  }
+  .spec b {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Buttons */
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 15px;
+    border-radius: 9px;
+    border: 0;
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff;
+    box-shadow: 0 8px 20px -8px rgba(56, 189, 248, 0.65);
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-secondary:hover { background: rgba(51, 65, 85, 0.9); }
+  .btn.hidden { display: none; }
+
+  /* Preview Stage */
+  .preview-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 500px;
+  }
+  .preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .status-bar {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .status-bar.ok { color: #34d399; }
+  .status-bar.err { color: #fb7185; }
+  .status-bar.busy { color: var(--accent); }
+
+  .stage-well {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    background-color: #060a12;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+    background-size: 20px 20px;
+    min-height: 410px;
+    position: relative;
+  }
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    color: var(--dim);
+    max-width: 290px;
+  }
+  .empty-state p { margin: 0; font-size: 13px; line-height: 1.5; }
+  .qr-mat {
+    display: none;
+    padding: 14px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    max-width: 100%;
+  }
+  .qr-mat.visible { display: inline-flex; }
+  #stage {
+    display: block;
+    max-width: min(500px, 100%);
+    max-height: 62vh;
+    width: auto;
+    height: auto;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .tip-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .tip-row a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  .tip-row a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
-  <div id="bar">
-    <label class="btn">
-      Upload Any File
-      <input id="fileInput" type="file" hidden />
-    </label>
-    <select id="presetSelect" title="Static Grid Size">
-      <option value="128,4,4,0" selected>128×128 4-Color CMYK (3.3 KB bin / ~15 KB text, Most Reliable)</option>
-      <option value="160,4,4,0">160×160 4-Color CMYK (5.0 KB bin / ~25 KB text)</option>
-      <option value="192,4,4,0">192×192 4-Color CMYK (7.1 KB bin / ~35 KB text)</option>
-      <option value="256,3,4,64">256×256 4-Color CMYK Aligned (12.8 KB bin / ~60 KB text, 4.4x QR)</option>
-      <option value="128,4,8,0">128×128 8-Color RGB (4.9 KB bin / ~22 KB text)</option>
-      <option value="160,4,8,0">160×160 8-Color RGB (7.5 KB bin / ~35 KB text)</option>
-    </select>
-    <select id="eccSelect" title="LDPC Error Correction">
-      <option value="high" selected>ECC: High (rate 0.81, max bytes)</option>
-      <option value="balanced">ECC: Balanced (rate 0.66)</option>
-      <option value="rugged">ECC: Rugged (rate 0.50, print/camera)</option>
-    </select>
-    <a id="savePng" class="btn" download="megacode.png" style="display:none;background:#4b5563;">Save PNG</a>
-    <span id="status">Upload any file to generate a Static MegaCode</span>
+<header>
+  <div class="nav-inner">
+    <a class="brand" href="player.html">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="9" height="9" rx="2" fill="#06b6d4"/>
+        <rect x="13" y="2" width="9" height="9" rx="2" fill="#e879f9"/>
+        <rect x="2" y="13" width="9" height="9" rx="2" fill="#facc15"/>
+        <rect x="13" y="13" width="9" height="9" rx="2" fill="#38bdf8"/>
+      </svg>
+      <span>MegaCode</span>
+      <span class="brand-badge">CMYK · LDPC</span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Primary">
+      <a class="nav-tab active" href="player.html">Generator</a>
+      <a class="nav-tab" href="scanner.html">Live Scanner</a>
+    </nav>
+
+    <span class="pill"><span class="dot"></span>Ready</span>
   </div>
-  <img id="stage" alt="Static MegaCode" />
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Static Color Barcode Generator</h1>
+    <p>Encode any file into a high-density 4-color CMYK or 8-color RGB matrix protected by systematic PEG LDPC, 4-side calibration bars, and automatic zstd compression.</p>
+  </div>
+
+  <div class="grid">
+    <!-- Left Controls -->
+    <section class="card">
+      <h2 class="card-title">Payload &amp; Encoding</h2>
+
+      <label class="dropzone" id="dropzone" for="fileInput">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <strong>Choose a file or drop it here</strong>
+        <span>Source code, JSON, text, images, or binary</span>
+        <div class="file-chip" id="fileChip">
+          <span class="name" id="fileName"></span>
+          <span id="fileSize"></span>
+        </div>
+        <input id="fileInput" type="file" hidden />
+      </label>
+
+      <div class="field">
+        <label for="presetSelect">
+          <span>Grid Preset</span>
+          <span>Square Matrix</span>
+        </label>
+        <select id="presetSelect">
+          <option value="128,4,4,0" selected>128×128 · 4-Color CMYK (Most Reliable)</option>
+          <option value="160,4,4,0">160×160 · 4-Color CMYK</option>
+          <option value="192,4,4,0">192×192 · 4-Color CMYK</option>
+          <option value="256,3,4,64">256×256 · 4-Color CMYK Aligned (4.4× QR)</option>
+          <option value="128,4,8,0">128×128 · 8-Color RGB</option>
+          <option value="160,4,8,0">160×160 · 8-Color RGB</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="eccSelect">
+          <span>Error Correction (PEG LDPC)</span>
+          <span id="eccLabel">rate 0.66</span>
+        </label>
+        <select id="eccSelect">
+          <option value="high">High — rate 0.81 (max bytes, clean screens)</option>
+          <option value="balanced" selected>Balanced — rate 0.66 (recommended)</option>
+          <option value="rugged">Rugged — rate 0.50 (print / distance / glare)</option>
+        </select>
+      </div>
+
+      <div class="specs">
+        <div class="spec"><span>Output Resolution</span><b id="specRes">644 × 644 px</b></div>
+        <div class="spec"><span>Density</span><b id="specBpc">2 bits / cell</b></div>
+        <div class="spec"><span>Max Raw Binary</span><b id="specCap">2,720 B</b></div>
+        <div class="spec"><span>Compression</span><b>zstd L3 + CRC32</b></div>
+      </div>
+
+      <div class="actions">
+        <a id="savePng" class="btn btn-primary hidden" download="megacode.png">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download PNG
+        </a>
+        <a class="btn btn-secondary" href="scanner.html">Open Scanner →</a>
+      </div>
+    </section>
+
+    <!-- Right Preview -->
+    <section class="card preview-card">
+      <div class="preview-head">
+        <h2 class="card-title" style="margin:0;">Barcode Preview</h2>
+        <span id="status" class="status-bar">Waiting for file</span>
+      </div>
+
+      <div class="stage-well">
+        <div class="empty-state" id="emptyState">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="3" height="3" rx="0.5"/>
+            <rect x="18" y="14" width="3" height="3" rx="0.5"/>
+            <rect x="14" y="18" width="3" height="3" rx="0.5"/>
+            <rect x="18" y="18" width="3" height="3" rx="0.5"/>
+          </svg>
+          <p>Upload any file on the left to generate a live Static MegaCode ready for smartphone scanning.</p>
+        </div>
+        <div class="qr-mat" id="qrMat">
+          <img id="stage" alt="Static MegaCode" />
+        </div>
+      </div>
+
+      <div class="tip-row">
+        <span>Match the <strong>Grid Preset</strong> and <strong>ECC Rate</strong> on the scanner before scanning.</span>
+        <a href="scanner.html">Launch Live WASM Scanner →</a>
+      </div>
+    </section>
+  </div>
+</main>
+
 <script>
 const stage = document.getElementById("stage");
+const qrMat = document.getElementById("qrMat");
+const emptyState = document.getElementById("emptyState");
 const statusEl = document.getElementById("status");
 const fileInput = document.getElementById("fileInput");
+const dropzone = document.getElementById("dropzone");
+const fileChip = document.getElementById("fileChip");
+const fileNameEl = document.getElementById("fileName");
+const fileSizeEl = document.getElementById("fileSize");
 const presetSelect = document.getElementById("presetSelect");
 const eccSelect = document.getElementById("eccSelect");
 const savePng = document.getElementById("savePng");
+const specRes = document.getElementById("specRes");
+const specBpc = document.getElementById("specBpc");
+const specCap = document.getElementById("specCap");
+const eccLabel = document.getElementById("eccLabel");
+
+const CAP_MAP = {
+  "128,4,4,0":  { px: "644 × 644 px", bpc: "2 bits / cell", high: "3,328 B",  balanced: "2,720 B",  rugged: "2,048 B" },
+  "160,4,4,0":  { px: "772 × 772 px", bpc: "2 bits / cell", high: "5,200 B",  balanced: "4,250 B",  rugged: "3,200 B" },
+  "192,4,4,0":  { px: "900 × 900 px", bpc: "2 bits / cell", high: "7,488 B",  balanced: "6,120 B",  rugged: "4,608 B" },
+  "256,3,4,64": { px: "900 × 900 px", bpc: "2 bits / cell", high: "13,104 B", balanced: "10,710 B", rugged: "8,064 B" },
+  "128,4,8,0":  { px: "644 × 644 px", bpc: "3 bits / cell", high: "4,992 B",  balanced: "4,080 B",  rugged: "3,072 B" },
+  "160,4,8,0":  { px: "772 × 772 px", bpc: "3 bits / cell", high: "7,696 B",  balanced: "6,290 B",  rugged: "4,736 B" },
+};
+const RATE_LABELS = { high: "rate 0.81", balanced: "rate 0.66", rugged: "rate 0.50" };
+
 let lastFile = null;
+let lastUrl = null;
+
+function formatBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function updateSpecs() {
+  const info = CAP_MAP[presetSelect.value];
+  const ecc = eccSelect.value;
+  if (!info) return;
+  specRes.textContent = info.px;
+  specBpc.textContent = info.bpc;
+  specCap.textContent = info[ecc];
+  eccLabel.textContent = RATE_LABELS[ecc];
+}
 
 async function encodeFile(file) {
   lastFile = file;
+  fileNameEl.textContent = file.name;
+  fileSizeEl.textContent = formatBytes(file.size);
+  fileChip.classList.add("visible");
+
   const [gridSize, cellPx, numColors, alignStep] = presetSelect.value.split(",");
   const eccRate = eccSelect.value;
-  statusEl.textContent = `Encoding ${file.name} (${file.size.toLocaleString()} B)...`;
+  statusEl.className = "status-bar busy";
+  statusEl.textContent = `Encoding ${file.name} (${formatBytes(file.size)})…`;
+
+  const t0 = performance.now();
   const res = await fetch(
     `/api/encode_static?grid_size=${gridSize}&cell_px=${cellPx}&num_colors=${numColors}&alignment_step=${alignStep}&ecc_rate=${eccRate}&filename=${encodeURIComponent(file.name)}`,
     { method: "POST", body: await file.arrayBuffer() }
   );
   if (!res.ok) {
     const msg = await res.text();
+    statusEl.className = "status-bar err";
     statusEl.textContent = `Too large for ${gridSize}×${gridSize}: ${msg}`;
-    stage.style.display = "none";
-    savePng.style.display = "none";
+    qrMat.classList.remove("visible");
+    emptyState.style.display = "flex";
+    savePng.classList.add("hidden");
     return;
   }
+
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  stage.src = url;
-  stage.style.display = "block";
-  savePng.href = url;
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(blob);
+  stage.src = lastUrl;
+  emptyState.style.display = "none";
+  qrMat.classList.add("visible");
+  savePng.href = lastUrl;
   savePng.download = `${file.name}.megacode.png`;
-  savePng.style.display = "inline-block";
-  statusEl.textContent = `Static ${gridSize}×${gridSize} (${numColors}-Color, ECC=${eccRate}) MegaCode ready for ${file.name} — scan with scanner.html`;
+  savePng.classList.remove("hidden");
+  const ms = Math.round(performance.now() - t0);
+  statusEl.className = "status-bar ok";
+  statusEl.textContent = `Ready · ${gridSize}×${gridSize} · ${numColors}-color · ECC=${eccRate} (${ms} ms)`;
 }
 
 fileInput.onchange = (e) => {
   const f = e.target.files?.[0];
   if (f) encodeFile(f);
 };
+
+["dragenter", "dragover"].forEach((ev) => {
+  dropzone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  });
+});
+["dragleave", "drop"].forEach((ev) => {
+  dropzone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+  });
+});
+dropzone.addEventListener("drop", (e) => {
+  const f = e.dataTransfer?.files?.[0];
+  if (f) encodeFile(f);
+});
+
 presetSelect.onchange = () => {
+  updateSpecs();
   if (lastFile) encodeFile(lastFile);
 };
 eccSelect.onchange = () => {
+  updateSpecs();
   if (lastFile) encodeFile(lastFile);
 };
+
+updateSpecs();
 </script>
 </body>
 </html>

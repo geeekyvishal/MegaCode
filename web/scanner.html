@@ -3,86 +3,445 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<title>MegaCode Static Scanner</title>
+<title>MegaCode — Live Scanner</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0b0f17; color: #e5e7eb; }
-  header { padding: 12px 16px; background: #111827; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
-  h1 { margin: 0; font-size: 16px; font-weight: 600; }
-  main { max-width: 820px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
-  .card { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  button, select, a.btn { padding: 9px 14px; border-radius: 8px; border: 0; font-size: 14px; font-weight: 500; cursor: pointer; background: #2563eb; color: #fff; text-decoration: none; }
-  select { background: #1f2937; border: 1px solid #374151; }
-  button.secondary { background: #374151; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .stage { position: relative; width: 100%; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
-  video { width: 100%; height: 100%; object-fit: cover; }
-  .reticle { position: absolute; width: 76%; aspect-ratio: 1; border: 2px dashed rgba(59, 130, 246, 0.8); border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.35); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; font-size: 13px; }
-  .stat { background: #030712; padding: 8px 10px; border-radius: 6px; border: 1px solid #1f2937; }
-  .stat b { display: block; font-size: 15px; color: #60a5fa; }
-  #resultBox { display: none; border-color: #10b981; }
-  .ok { color: #34d399; font-weight: 600; }
-  .err { color: #f87171; font-weight: 600; }
+  :root {
+    color-scheme: dark;
+    --bg: #070b14;
+    --surface: rgba(15, 23, 42, 0.78);
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #38bdf8;
+    --accent-2: #6366f1;
+    --success: #10b981;
+    --danger: #f43f5e;
+    --radius: 14px;
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(16, 185, 129, 0.12), transparent 60%),
+      radial-gradient(700px 450px at 90% 10%, rgba(56, 189, 248, 0.14), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(7, 11, 20, 0.72);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+  .brand-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.16);
+    color: #a5b4fc;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    letter-spacing: 0.02em;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+  }
+  .nav-tab {
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.18));
+    color: #fff;
+    border: 1px solid rgba(16, 185, 129, 0.32);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f59e0b;
+  }
+  .pill.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); }
+  .pill.ok .dot { background: var(--success); box-shadow: 0 0 8px rgba(16, 185, 129, 0.75); }
+  .pill.err { color: #fb7185; border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.08); }
+  .pill.err .dot { background: var(--danger); }
+
+  /* Main */
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 22px 18px 40px;
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 760px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: #0b1222;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13.5px;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button, a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    border: 0;
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+  button:active, a.btn:active { transform: translateY(1px); }
+  #startBtn {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff;
+    box-shadow: 0 8px 20px -8px rgba(56, 189, 248, 0.65);
+  }
+  #startBtn:hover:not(:disabled) { filter: brightness(1.08); }
+  button.secondary {
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+  button.secondary:hover:not(:disabled) { background: rgba(51, 65, 85, 0.9); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+  /* Camera Stage */
+  .stage {
+    position: relative;
+    width: 100%;
+    background: #05080f;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    max-height: 62vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .idle-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    background:
+      radial-gradient(circle at center, rgba(56, 189, 248, 0.08), transparent 60%),
+      #05080f;
+    pointer-events: none;
+    text-align: center;
+    padding: 20px;
+  }
+  .idle-overlay.hidden { display: none; }
+  .idle-overlay strong { color: var(--text); font-size: 15px; }
+  .idle-overlay span { font-size: 13px; color: var(--dim); max-width: 300px; }
+
+  /* Targeting Reticle with 4 corner brackets */
+  .reticle {
+    position: absolute;
+    width: min(68%, 420px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.46);
+    border-radius: 10px;
+  }
+  .reticle .corner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-color: var(--accent);
+    border-style: solid;
+    border-width: 0;
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+  }
+  .corner.tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 8px; }
+  .corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 8px; }
+  .corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 8px; }
+  .corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 8px; }
+
+  .scan-line {
+    display: none;
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #38bdf8, #10b981, #38bdf8, transparent);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    animation: scan 2.1s ease-in-out infinite;
+  }
+  .stage.scanning .scan-line { display: block; }
+  @keyframes scan {
+    0%   { top: 8%; opacity: 0.4; }
+    50%  { top: 90%; opacity: 1; }
+    100% { top: 8%; opacity: 0.4; }
+  }
+
+  /* Telemetry Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: repeat(3, 1fr); }
+  }
+  .stat {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .stat span {
+    display: block;
+    font-size: 11px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .stat b {
+    display: block;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat.accent b { color: var(--accent); }
+  .stat.state b { color: #34d399; }
+
+  /* Result Card */
+  #resultBox {
+    display: none;
+    border-color: rgba(16, 185, 129, 0.45);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.92));
+  }
+  .result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .result-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #34d399;
+    margin-bottom: 4px;
+  }
+  #resultTitle { font-size: 16px; font-weight: 700; color: #fff; }
+  #resultMeta { font-size: 12.5px; color: #a7f3d0; font-family: var(--mono); margin-top: 4px; }
+  #downloadLink {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.7);
+  }
+  #downloadLink:hover { filter: brightness(1.08); }
 </style>
 </head>
 <body>
 <header>
-  <h1>MegaCode Static Scanner</h1>
-  <span id="wasmStatus">Loading Wasm…</span>
+  <div class="nav-inner">
+    <a class="brand" href="player.html">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="9" height="9" rx="2" fill="#06b6d4"/>
+        <rect x="13" y="2" width="9" height="9" rx="2" fill="#e879f9"/>
+        <rect x="2" y="13" width="9" height="9" rx="2" fill="#facc15"/>
+        <rect x="13" y="13" width="9" height="9" rx="2" fill="#38bdf8"/>
+      </svg>
+      <span>MegaCode</span>
+      <span class="brand-badge">Rust · WASM</span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Primary">
+      <a class="nav-tab" href="player.html">Generator</a>
+      <a class="nav-tab active" href="scanner.html">Live Scanner</a>
+    </nav>
+
+    <span id="wasmPill" class="pill"><span class="dot"></span><span id="wasmStatus">Loading Wasm…</span></span>
+  </div>
 </header>
 
 <main>
   <div class="card">
-    <div class="row">
-      <select id="gridSelect" title="Grid Size">
-        <option value="128,4,4,0" selected>128×128 4-Color CMYK</option>
-        <option value="160,4,4,0">160×160 4-Color CMYK</option>
-        <option value="192,4,4,0">192×192 4-Color CMYK</option>
-        <option value="256,3,4,64">256×256 4-Color CMYK (Aligned)</option>
-        <option value="128,4,8,0">128×128 8-Color RGB</option>
-        <option value="160,4,8,0">160×160 8-Color RGB</option>
+    <div class="controls">
+      <select id="gridSelect" title="Grid Preset">
+        <option value="128,4,4,0" selected>128×128 · 4-Color CMYK</option>
+        <option value="160,4,4,0">160×160 · 4-Color CMYK</option>
+        <option value="192,4,4,0">192×192 · 4-Color CMYK</option>
+        <option value="256,3,4,64">256×256 · 4-Color CMYK (Aligned)</option>
+        <option value="128,4,8,0">128×128 · 8-Color RGB</option>
+        <option value="160,4,8,0">160×160 · 8-Color RGB</option>
       </select>
       <select id="eccSelect" title="LDPC Error Correction">
-        <option value="high" selected>ECC: High (0.81)</option>
-        <option value="balanced">ECC: Balanced (0.66)</option>
-        <option value="rugged">ECC: Rugged (0.50)</option>
+        <option value="high">ECC: High (rate 0.81)</option>
+        <option value="balanced" selected>ECC: Balanced (rate 0.66)</option>
+        <option value="rugged">ECC: Rugged (rate 0.50)</option>
       </select>
-      <button id="startBtn" disabled>Start Camera</button>
-      <button id="stopBtn" class="secondary" disabled>Stop</button>
-      <button id="debugBtn" class="secondary" disabled>Send Debug Frame</button>
+      <div class="btn-group">
+        <button id="startBtn" disabled>Start Camera</button>
+        <button id="stopBtn" class="secondary" disabled>Stop</button>
+        <button id="debugBtn" class="secondary" disabled title="Send current frame to /api/debug_frame">Debug Frame</button>
+      </div>
     </div>
   </div>
 
-  <div class="stage">
+  <div class="stage" id="stageBox">
     <video id="video" playsinline muted autoplay></video>
-    <div class="reticle"></div>
-  </div>
-
-  <div class="stats">
-    <div class="stat">Frames Scanned<b id="statFrames">0</b></div>
-    <div class="stat">Localized<b id="statLoc">0</b></div>
-    <div class="stat">CRC Fails<b id="statFail">0</b></div>
-    <div class="stat">Decode Latency<b id="statMs">0.0 ms</b></div>
-    <div class="stat">Camera FPS<b id="statFps">0</b></div>
-    <div class="stat">Status<b id="statState">Idle</b></div>
+    <div class="idle-overlay" id="idleOverlay">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <strong>Point your camera at a Static MegaCode</strong>
+      <span>Align all 4 corner finder squares inside the frame. Decodes locally in WebAssembly.</span>
+    </div>
+    <div class="reticle">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+      <div class="scan-line"></div>
+    </div>
   </div>
 
   <div id="resultBox" class="card">
-    <div class="row" style="justify-content: space-between;">
+    <div class="result-row">
       <div>
-        <div class="ok" id="resultTitle">Decoded!</div>
-        <div id="resultMeta" style="font-size: 12px; color: #9ca3af; margin-top: 4px;"></div>
+        <div class="result-badge">✓ Verified · CRC-32 Passed</div>
+        <div id="resultTitle">Decoded!</div>
+        <div id="resultMeta"></div>
       </div>
       <a id="downloadLink" class="btn" download="recovered.bin">Download</a>
     </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Frames</span><b id="statFrames">0</b></div>
+    <div class="stat"><span>Localized</span><b id="statLoc">0</b></div>
+    <div class="stat"><span>CRC Fails</span><b id="statFail">0</b></div>
+    <div class="stat accent"><span>Latency</span><b id="statMs">0.0 ms</b></div>
+    <div class="stat"><span>Camera FPS</span><b id="statFps">0</b></div>
+    <div class="stat state"><span>Status</span><b id="statState">Idle</b></div>
   </div>
 </main>
 
 <script type="module">
 import init, { StaticWasmDecoder } from "./pkg/megacode_wasm.js";
 
+const wasmPill = document.getElementById("wasmPill");
 const wasmStatus = document.getElementById("wasmStatus");
 const gridSelect = document.getElementById("gridSelect");
 const eccSelect = document.getElementById("eccSelect");
@@ -90,6 +449,8 @@ const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const debugBtn = document.getElementById("debugBtn");
 const video = document.getElementById("video");
+const stageBox = document.getElementById("stageBox");
+const idleOverlay = document.getElementById("idleOverlay");
 const statFrames = document.getElementById("statFrames");
 const statLoc = document.getElementById("statLoc");
 const statFail = document.getElementById("statFail");
@@ -117,11 +478,11 @@ try {
   await init();
   wasmReady = true;
   wasmStatus.textContent = "Wasm Ready";
-  wasmStatus.className = "ok";
+  wasmPill.className = "pill ok";
   startBtn.disabled = false;
 } catch (err) {
-  wasmStatus.textContent = "Wasm Load Failed";
-  wasmStatus.className = "err";
+  wasmStatus.textContent = "Wasm Error";
+  wasmPill.className = "pill err";
   console.error(err);
 }
 
@@ -131,6 +492,8 @@ function stopCamera() {
     stream.getTracks().forEach((t) => t.stop());
     stream = null;
   }
+  stageBox.classList.remove("scanning");
+  idleOverlay.classList.remove("hidden");
   startBtn.disabled = !wasmReady;
   stopBtn.disabled = true;
   debugBtn.disabled = true;
@@ -143,7 +506,7 @@ debugBtn.onclick = () => {
   canvas.toBlob(async (blob) => {
     if (!blob) return;
     await fetch("/api/debug_frame", { method: "POST", body: blob });
-    statState.textContent = "Debug Frame Sent!";
+    statState.textContent = "Debug Sent";
   }, "image/png");
 };
 
@@ -177,12 +540,14 @@ startBtn.onclick = async () => {
     running = true;
     scanStartTime = performance.now();
     firstLockTime = 0;
+    idleOverlay.classList.add("hidden");
+    stageBox.classList.add("scanning");
     startBtn.disabled = true;
     stopBtn.disabled = false;
     debugBtn.disabled = false;
     scheduleNextFrame();
   } catch (err) {
-    statState.textContent = "Camera Error";
+    statState.textContent = "Camera Err";
     alert(`Camera error: ${err.message}`);
   }
 };
@@ -242,7 +607,7 @@ async function processFrame() {
       const fname = decoder.filename() || "recovered.bin";
       statState.textContent = `Done (${totalSec.toFixed(2)}s)`;
       resultTitle.textContent = `Decoded ${fname} (${out.length.toLocaleString()} B) in ${totalSec.toFixed(2)}s`;
-      resultMeta.textContent = `Active decode: ${(activeSec * 1000).toFixed(0)} ms (1-shot CMYK)`;
+      resultMeta.textContent = `Active decode: ${(activeSec * 1000).toFixed(0)} ms · ECC=${eccSelect.value}`;
       const blob = new Blob([out], { type: "application/octet-stream" });
       downloadLink.href = URL.createObjectURL(blob);
       downloadLink.download = fname;
